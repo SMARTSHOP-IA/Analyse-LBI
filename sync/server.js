@@ -345,7 +345,8 @@ app.get('/origami/lecture', async (req, res) => {
     await requireEditor(req);
     const path = String(req.query.path || '');
     if (!/^\/v1\/[a-z0-9_\/-]+$/i.test(path)) return res.status(400).json({ error: 'Paramètre path invalide (ex. /v1/orders).' });
-    const params = {}; for (const [k, v] of Object.entries(req.query)) if (k !== 'path') params[k] = String(v);
+    const params = {}; for (const [k, v] of Object.entries(req.query)) { if (k === 'path') continue;
+      if (v && typeof v === 'object' && !Array.isArray(v)) for (const [k2, v2] of Object.entries(v)) params[k + '[' + k2 + ']'] = String(v2); else params[k] = String(v); }
     const c = await origamiContext();
     res.json(await origamiGet(path, params, c.id));
   } catch (e) { console.error(e); res.status(e.status || 500).json({ error: e.message || String(e) }); }
@@ -372,7 +373,7 @@ async function syncOrigami(by = 'synchronisation automatique', { dryRun = false 
     if (dryRun) {
       const month = m => { const os = ds.orders.filter(o => o[1].startsWith(m)); return { commandes: os.length, caProduitsHT: Math.round(os.reduce((s, o) => s + o[2], 0) * 100) / 100, caEncaisseHT: Math.round(os.reduce((s, o) => s + o[2] - o[4] + o[11], 0) * 100) / 100 }; };
       const cut = base.orders.reduce((m, o) => o.d > m ? o.d : m, '');
-      return { ...summary, dryRun: true, octobre2026: month('2026-10'), septembre2026: month('2026-09'),
+      return { ...summary, dryRun: true, statuts: ds.states, decembre2026: month('2026-12'), novembre2026: month('2026-11'),
         jusquAuDernierImport: { date: cut, api: ds.orders.filter(o => o[1] <= cut).length, outil: base.orders.length } };
     }
     await backupOrders(prefix, by);

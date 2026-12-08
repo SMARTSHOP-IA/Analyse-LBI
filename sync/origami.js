@@ -47,11 +47,13 @@ export function buildOrigamiDataset(apiOrders, { og, products = new Map(), categ
     const base = baseName(l); let nm = base; if (used.has(nm) && used.get(nm) !== key) nm = base + ' (fiche ' + String(created || '').slice(0, 4) + ')';
     if (!used.has(nm)) used.set(nm, key); byPid[key] = nm; return nm;
   };
-  const prodList = [], pidx = new Map(), pfam = new Map(), unknownAg = new Map(), out = [], skipped = { statut: 0, rembourse: 0 };
+  const prodList = [], pidx = new Map(), pfam = new Map(), unknownAg = new Map(), out = [], skipped = { statut: 0, rembourse: 0 }, states = {};
   const sorted = apiOrders.filter(o => (o.type || 'order') === 'order').sort((a, b) => apiDate(a.created_at).localeCompare(apiDate(b.created_at)));
   for (const o of sorted) {
     const st = rel(o.state); const stName = (st && (st.name || st.key)) || '';
-    if (!keep.has(stName)) { skipped.statut++; continue; }
+    const sk = states[stName] = states[stName] || { retenues: 0, ecartees: 0, decembre: 0 }; if (apiDate(o.created_at || o.date_order) >= '2026-12-01') sk.decembre++;
+    if (!keep.has(stName)) { skipped.statut++; sk.ecartees++; continue; }
+    sk.retenues++;
     const n = parseInt(o.id, 10); if (!n) continue;
     // remboursements : commande remboursée en totalité écartée ; remboursement partiel déduit au prorata
     const totInc = ogNum(o.total_tax_inc), refunded = refundedTTC(o);
@@ -81,7 +83,7 @@ export function buildOrigamiDataset(apiOrders, { og, products = new Map(), categ
       r2(ogNum(o.total_shipping_tax_exc) * kr), r2(ogNum(o.seller_fees_amount_tax_exc) * kr)]);
   }
   return {
-    orders: out, products: prodList.map(nm => [nm, pfam.get(nm)[0], pfam.get(nm)[1]]), skipped,
+    orders: out, products: prodList.map(nm => [nm, pfam.get(nm)[0], pfam.get(nm)[1]]), skipped, states,
     unknownAgencies: [...unknownAg.keys()].filter(k => !knownAgencies.has(k)),
     unknownProducts: prodList.filter(nm => !prevFam.has(nm)),
   };
