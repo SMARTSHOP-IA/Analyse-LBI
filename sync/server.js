@@ -10,7 +10,8 @@
      WC_<PREFIXE>_KEY           consumer key (lecture)
      WC_<PREFIXE>_SECRET        consumer secret
      WC_<PREFIXE>_SINCE         première date à récupérer (ex. 2023-10-01)
-     WC_<PREFIXE>_STATUSES      statuts comptés (défaut : completed,processing)
+     WC_<PREFIXE>_STATUSES      ne sert plus : toutes les commandes sont comptées sauf annulées, remboursées, échouées
+                                (WC_EXCLUDE) ; « all » = même règle, ou une liste (completed,processing) pour revenir à une liste fixe
      WC_<PREFIXE>_AGENCY        regroupement des commandes : "societe" (défaut, société de facturation) ou "email"
                                 (une agence = une personne, libellé « Prénom NOM (Ville) », ex. réseau de courtiers CAFPI)
                                 ou "livraison" (une agence = la personne du nom de livraison, ex. conseillers Mon Assurance Facile)
@@ -120,12 +121,18 @@ async function wcGetAll(cfg, path, params = {}) {
   }
   return out;
 }
+// statuts écartés : annulées, remboursées, échouées (paiement refusé), brouillons ; tout autre statut est compté
+const WC_EXCLUDE = /^(cancelled|refunded|failed|checkout-draft|draft|trash)$|annul|rembours|refus|cancel|refund|fail/i;
+const fixedStatuses = cfg => { const v = String(cfg.statuses || '').trim().toLowerCase(); return v && v !== 'all' && v !== 'completed,processing' ? v : null; };
 async function fetchShop(cfg) {
-  const [cats, products, orders] = await Promise.all([
+  const [cats, products, allOrders] = await Promise.all([
     wcGetAll(cfg, 'products/categories', { hide_empty: false }),
     wcGetAll(cfg, 'products', { status: 'any' }),
-    wcGetAll(cfg, 'orders', { status: cfg.statuses, after: cfg.since + 'T00:00:00', orderby: 'date', order: 'asc' })
+    wcGetAll(cfg, 'orders', { status: fixedStatuses(cfg) || 'any', after: cfg.since + 'T00:00:00', orderby: 'date', order: 'asc' })
   ]);
+  const statusCounts = {};
+  const orders = allOrders.filter(o => { const st = String(o.status || ''); const ex = !fixedStatuses(cfg) && WC_EXCLUDE.test(st);
+    const c = statusCounts[st] = statusCounts[st] || { retenues: 0, ecartees: 0 }; ex ? c.ecartees++ : c.retenues++; return !ex; });
   const catById = new Map(cats.map(c => [c.id, c]));
   const catPath = c => { const p = c.parent && catById.get(c.parent); return p ? p.name + '>' + c.name : c.name; };
   const prodCats = new Map(products.map(p => [p.id, (p.categories || []).map(c => catById.get(c.id) ? catPath(catById.get(c.id)) : c.name).join(', ')]));
@@ -143,9 +150,9 @@ async function fetchShop(cfg) {
     // catalogue complet (produits publiés et désactivés) ; les commandes prennent le nom actuel des produits
     const cat = buildCatalogue(products, cats, orders, cfg);
     renameLines(orders, cat.nameOf);
-    return { orders, prodCats: cat.catOf, catalogue: cat.items, companies };
+    return { orders, prodCats: cat.catOf, catalogue: cat.items, companies, statusCounts };
   }
-  return { orders, prodCats, companies };
+  return { orders, prodCats, companies, statusCounts };
 }
 
 /* ---------- transformation au format de l'outil ---------- */
@@ -250,7 +257,8 @@ async function syncClient(prefix, by = 'synchronisation automatique', { dryRun =
       const fams = {}; ds.products.forEach(p => { fams[p[1]] = (fams[p[1]] || 0) + 1; });
       const ags = {}; ds.orders.forEach(o => { ags[o[10]] = (ags[o[10]] || 0) + 1; });
       const types = {}; ds.orders.forEach(o => { if (o[13]) types[o[13]] = (types[o[13]] || 0) + 1; });
-      return { ok: true, dryRun: true, prefix, count: ds.orders.length, previous: prevCount, baseExiste: !!base, last: ds.orders.reduce((m, o) => o[1] > m ? o[1] : m, ''), annees: years,
+      const mois = m => ds.orders.filter(o => o[1].startsWith(m)).length;
+      return { ok: true, dryRun: true, prefix, statuts: shop.statusCounts, decembre2026: mois('2026-12'), novembre2026: mois('2026-11'), count: ds.orders.length, previous: prevCount, baseExiste: !!base, last: ds.orders.reduce((m, o) => o[1] > m ? o[1] : m, ''), annees: years,
         gammes: fams, agences: Object.keys(ags).length, ...(Object.keys(types).length ? { typesCommandes: types } : {}), topAgences: Object.entries(ags).sort((a, b) => b[1] - a[1]).slice(0, 10),
         catalogue: shop.catalogue ? { count: shop.catalogue.length, online: shop.catalogue.filter(c => c[3] === 'En ligne').length } : null };
     }

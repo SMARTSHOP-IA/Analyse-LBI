@@ -114,8 +114,9 @@ dans `SS_CLIENTS` (index.html) et `CLIENTS` (groupe/index.html), et ses règles 
 
 ## Ce que fait une synchronisation
 
-- Lecture de toutes les commandes aux statuts choisis depuis la date de départ (pas seulement les nouvelles :
-  une commande passée en « annulée » ou « remboursée » disparaît ainsi de l'étude).
+- Lecture de toutes les commandes depuis la date de départ (pas seulement les nouvelles), **sauf les annulées,
+  remboursées, échouées (paiement refusé) et brouillons** (`WC_EXCLUDE`) : « En attente », « En attente de paiement »
+  ou un statut propre à la boutique sont comptés ; une commande passée en « annulée » disparaît ainsi de l'étude.
 - Remboursements : une commande remboursée en totalité est écartée, même si son statut est resté « Terminée » ;
   un remboursement partiel est déduit des montants de la commande (produits, frais de port, TTC), au prorata.
 - Pour chaque commande : numéro, date, CA HT produits (somme des lignes avant remise), TTC, remise,
