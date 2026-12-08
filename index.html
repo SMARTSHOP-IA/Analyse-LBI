@@ -1974,7 +1974,7 @@ function parseOrigami(tables){
   const has=(t,k)=>t.length&&Object.prototype.hasOwnProperty.call(t[0],k);
   const ordT=tables.find(t=>has(t,'state_name')&&has(t,'created_at')),linT=tables.find(t=>has(t,'order_seller.id'));
   if(!ordT||!linT)throw new Error("Il faut les deux exports Origami : « Commandes Orpi » (une ligne par commande) et « Commandes globales » (une ligne par article).");
-  const keep=new Set(OG.keep);
+  const OG_EXCLUDE=/annul|rembours|refus|payment_error|erreur de paiement|d[ée]lai.*d[ée]pass/i;/* statuts écartés ; tous les autres sont comptés */
   const lines=new Map();for(const l of linT){const k=parseInt(l['order_seller.id'],10);if(!k)continue;if(!lines.has(k))lines.set(k,[]);lines.get(k).push(l)}
   const byPid=Object.assign({},OG.pidmap),used=new Map();Object.entries(byPid).forEach(([k,v])=>{if(!used.has(v))used.set(v,k)});
   const baseName=l=>(String(l['product.name']||'').trim()||String(l.name||'').split(/ - (?:Lot|Impression|Taille|Format|Couleur|Quantité)\s*:/)[0].trim())||'(Produit sans nom / supprimé)';
@@ -1984,7 +1984,7 @@ function parseOrigami(tables){
     const base=baseName(l);let nm=base;if(used.has(nm)&&used.get(nm)!==key)nm=base+' (fiche '+String(l.created_at||'').slice(0,4)+')';
     if(!used.has(nm))used.set(nm,key);byPid[key]=nm;return nm};
   const unknown=new Map(),out=[];
-  const sorted=ordT.filter(r=>r.type==='order'&&keep.has(r.state_name)).sort((a,b)=>String(a.created_at).localeCompare(String(b.created_at)));
+  const sorted=ordT.filter(r=>r.type==='order'&&r.state_name&&!OG_EXCLUDE.test(r.state_name)).sort((a,b)=>String(a.created_at).localeCompare(String(b.created_at)));
   for(const r of sorted){
     const n=parseInt(r.id,10);if(!n)continue;
     const tp=ogNum(r.total_products_tax_exc),ls=lines.get(n)||[];

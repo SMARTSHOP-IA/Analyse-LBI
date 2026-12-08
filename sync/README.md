@@ -153,10 +153,9 @@ Variables à ajouter dans Railway, **jamais dans ce dépôt** :
 
 Chaque nuit (variable `CRON`), le service lit toutes les commandes Orpi par l'API (en-tête `context` = groupe vendeur
 SMARTCLIC, détecté automatiquement ou fixé par `ORIGAMI_CONTEXT`) et les enregistre comme un import, avec les règles de
-l'import des exports Origami (`sync/origami.js`) : statuts retenus, agences rapprochées par adresse de livraison, noms de
+l'import des exports Origami (`sync/origami.js`) : toutes les commandes sauf annulées, remboursées, refusées, en erreur de paiement ou au délai dépassé (`OG_EXCLUDE`), agences rapprochées par adresse de livraison, noms de
 produits et catégories fusionnées (configuration `origami` des données de base Orpi), commission réelle, codes promo.
-Les commandes remboursées en totalité sont écartées, même si leur statut est resté « Livrée ». Les commandes « En
-attente validation vendeur » n'entrent qu'une fois validées.
+Les commandes remboursées en totalité sont écartées, même si leur statut est resté « Livrée ». Les commandes « Expédié partiellement » et « En attente validation vendeur » sont comptées.
 
 Routes (compte editor connecté) : `POST /sync/orpi` (synchronisation immédiate), `GET /origami/test` (simulation sans
 enregistrement, avec les chiffres d'octobre et de septembre), `GET /origami/apercu` et `GET /origami/lecture?path=/v1/…`

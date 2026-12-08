@@ -1,6 +1,6 @@
 /* Smartshop – synchronisation des commandes Orpi depuis l'API Origami (marketplace Orpi).
    Applique exactement les règles de l'import des exports Origami dans l'outil (index.html, parseOrigami) :
-   statuts retenus (origami.keep), rapprochement des agences par adresse de livraison (origami.agmap),
+   toutes les commandes sauf les statuts écartés (OG_EXCLUDE : annulées, remboursées, refusées, paiement échoué, délai dépassé), rapprochement des agences par adresse de livraison (origami.agmap),
    noms de produits (origami.pidmap), catégories fusionnées (origami.catmap), commission réelle de la commande.
    La configuration « origami » vient des données de base de l'outil (collection orpi_base). */
 
@@ -8,6 +8,8 @@ const ogNz = s => String(s == null ? '' : s).normalize('NFKD').replace(/[̀-ͯ]/
 const ogCp = v => { const d = String(v == null ? '' : v).replace(/\D/g, '').slice(0, 5); return d ? d.padStart(5, '0') : ''; };
 const ogNum = v => { const n = Number(String(v == null ? '' : v).replace(',', '.')); return isFinite(n) ? n : 0; };
 const r2 = v => Math.round(v * 100) / 100;
+// statuts écartés : commandes annulées ou jamais abouties, et remboursées ; tout autre statut (y compris un nouveau) est compté
+export const OG_EXCLUDE = /annul|rembours|refus|payment_error|erreur de paiement|d[ée]lai.*d[ée]pass/i;
 const titleCase = s => s.toLowerCase().replace(/(^|[^\p{L}])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
 const depOf = cp => !cp ? '' : cp.startsWith('97') ? cp.slice(0, 3) : cp.startsWith('98') ? 'MC' : cp.startsWith('20') ? (+cp < 20200 ? '2A' : '2B') : cp.slice(0, 2);
 const rel = x => x == null ? null : (x.data !== undefined ? x.data : x);          // relation incluse : {data: …} ou objet direct
@@ -38,7 +40,7 @@ function refundedTTC(o) {
    products : Map product_id → {name, categoryId} ; categories : Map id → nom ; prevProducts : [[nom, gamme, sous-gamme], …] */
 export function buildOrigamiDataset(apiOrders, { og, products = new Map(), categories = new Map(), prevProducts = [], knownAgencies = new Set() }) {
   if (!og || !og.agmap) throw new Error('Configuration Origami absente des données de base Orpi (champ « origami »).');
-  const keep = new Set(og.keep || []), agency = makeAgency(og), catmap = og.catmap || {};
+  const agency = makeAgency(og), catmap = og.catmap || {};
   const byPid = Object.assign({}, og.pidmap || {}), used = new Map(); Object.entries(byPid).forEach(([k, v]) => { if (!used.has(v)) used.set(v, k); });
   const prevFam = new Map((prevProducts || []).map(p => [p[0], [p[1], p[2] || '']]));
   const baseName = l => { const p = products.get(String(l.product_id)); return (p && p.name ? p.name.trim() : '') || String(l.name || '').split(/ - (?:Lot|Impression|Taille|Format|Couleur|Quantité)\s*:/)[0].trim() || '(Produit sans nom / supprimé)'; };
@@ -52,7 +54,7 @@ export function buildOrigamiDataset(apiOrders, { og, products = new Map(), categ
   for (const o of sorted) {
     const st = rel(o.state); const stName = (st && (st.name || st.key)) || '';
     const sk = states[stName] = states[stName] || { retenues: 0, ecartees: 0, decembre: 0 }; if (apiDate(o.created_at || o.date_order) >= '2026-12-01') sk.decembre++;
-    if (!keep.has(stName)) { skipped.statut++; sk.ecartees++; continue; }
+    if (!stName || OG_EXCLUDE.test(stName)) { skipped.statut++; sk.ecartees++; continue; }
     sk.retenues++;
     const n = parseInt(o.id, 10); if (!n) continue;
     // remboursements : commande remboursée en totalité écartée ; remboursement partiel déduit au prorata
