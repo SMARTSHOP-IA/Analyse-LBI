@@ -132,6 +132,14 @@ const CSS=`
 .cd .cd-leg .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cd .cd-leg .v{font-weight:800;text-align:right;white-space:nowrap}
 .cd .cd-leg .p{color:var(--cd-muted);text-align:right;min-width:50px;white-space:nowrap}
+/* lisibilité : cartes plus larges, légende sous le graphique quand la carte est étroite, noms jamais coupés */
+.cd .cd-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr))}
+.cd .cd-box{container-type:inline-size}
+@container (max-width:620px){.cd .cd-donut{grid-template-columns:1fr;justify-items:center;gap:18px}.cd .cd-donut svg{max-width:210px}}
+.cd .cd-leg li{align-items:start}
+.cd .cd-leg .sw{margin-top:3px}
+.cd .cd-leg .nm{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.3}
+
 .cd .cd-gauge{display:grid;place-items:center}
 .cd .cd-gauge svg{width:100%;max-width:300px;height:auto}
 .cd .cd-gauge text{font-family:inherit}

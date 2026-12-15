@@ -776,6 +776,14 @@ const CSS=`
 .cd .cd-leg .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cd .cd-leg .v{font-weight:800;text-align:right;white-space:nowrap}
 .cd .cd-leg .p{color:var(--cd-muted);text-align:right;min-width:50px;white-space:nowrap}
+/* lisibilité : cartes plus larges, légende sous le graphique quand la carte est étroite, noms jamais coupés */
+.cd .cd-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr))}
+.cd .cd-box{container-type:inline-size}
+@container (max-width:620px){.cd .cd-donut{grid-template-columns:1fr;justify-items:center;gap:18px}.cd .cd-donut svg{max-width:210px}}
+.cd .cd-leg li{align-items:start}
+.cd .cd-leg .sw{margin-top:3px}
+.cd .cd-leg .nm{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.3}
+
 .cd .cd-gauge{display:grid;place-items:center}
 .cd .cd-gauge svg{width:100%;max-width:300px;height:auto}
 .cd .cd-gauge text{font-family:inherit}
@@ -2260,7 +2268,9 @@ document.getElementById('updBtn').onclick=openModal;
   try{const st=await loadDoc('settings');if(st){SETTINGS=Object.assign({},SETTINGS,st);SRC.settings=st;changed=true}}catch(e){}
   if(changed){try{rebuild();render()}catch(e){console.warn(e)}}
   let can=null;try{const u=await window.claude.use('user');can=u?await u.canEdit():null}catch(e){}
-  if(can!==false){UPD.canWrite=true;document.getElementById('updBtn').hidden=false;try{render()}catch(e){}}
+  if(can!==false){UPD.canWrite=true;document.getElementById('updBtn').hidden=false;try{render()}catch(e){}
+    /* tableau client : republié à l'ouverture s'il ne l'a pas été aujourd'hui */
+    if(SETTINGS.clientKey&&SETTINGS.clientPublished!==today()){try{if(await publishClient(true)&&S.tab==='export')renderExport()}catch(e){}}}
 })();
 
 
@@ -2895,9 +2905,11 @@ function clientSnapshot(){
   const agIdx=new Map(),agencies=[],prIdx=new Map(),products=[];
   const ag=i=>{const k=D.agencies[i][0];if(!agIdx.has(k)){agIdx.set(k,agencies.length);agencies.push([k,D.agencies[i][1]||''])}return agIdx.get(k)};
   const pr=i=>{if(!prIdx.has(i)){prIdx.set(i,products.length);products.push([D.products[i][0],D.products[i][1]||''])}return prIdx.get(i)};
-  const orders=D.orders.slice().sort((a,b)=>a.d<b.d?-1:1).map(o=>[o.d.slice(0,10),ag(o.a),Math.round(o.t*100)/100,Math.round((o.r||0)*100)/100,o.i.map(([p,q,ht])=>[pr(p),q,Math.round(ht*100)/100])]);
+  /* km : société|code postal → agence, pour que le service de synchronisation republie chaque nuit avec les mêmes regroupements d'agences */
+  const km={};
+  const orders=D.orders.slice().sort((a,b)=>a.d<b.d?-1:1).map(o=>{const a=ag(o.a);km[(o.k||'')+'|'+o.b+'|'+o.cp]=a;return [o.d.slice(0,10),a,Math.round(o.t*100)/100,Math.round((o.r||0)*100)/100,o.i.map(([p,q,ht])=>[pr(p),q,Math.round(ht*100)/100])]});
   const y=+LAST.slice(0,4),g=(SETTINGS.goals||{})[y];
-  return {client:CLIENT,generated:today(),first:FIRST.slice(0,10),last:LAST.slice(0,10),agencies,products,orders,goalCa:g&&g.ca?g.ca:0};
+  return {client:CLIENT,generated:today(),first:FIRST.slice(0,10),last:LAST.slice(0,10),agencies,products,orders,km,goalCa:g&&g.ca?g.ca:0};
 }
 function clientLink(){return SETTINGS.clientKey?CLIENT_PAGE+'?c='+encodeURIComponent(PREFIX_ID)+'&k='+encodeURIComponent(SETTINGS.clientKey):''}
 const PREFIX_ID=(document.querySelector('meta[name="ss-prefix"]')||{}).content||'client';

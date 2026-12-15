@@ -238,6 +238,42 @@ async function backupOrders(prefix, by) {
   return entry;
 }
 
+
+/* ---------- tableau de bord client : republié après chaque synchronisation ----------
+   Même instantané que clientSnapshot() de l'outil. Les regroupements d'agences viennent de la dernière publication
+   faite depuis l'outil (champ km : type|société|code postal → agence) ; une société jamais vue devient une agence à son nom. */
+async function readClientSnap(prefix, key) {
+  const d = await readJson(prefix, 'client/' + key); if (!d) return null;
+  if (!d.parts) return d;
+  let json = ''; for (let k = 0; k < d.parts; k++) { const p = await readJson(prefix, 'client/' + key + '_' + k); if (!p) return null; json += p.chunk; }
+  return JSON.parse(json);
+}
+async function publishClientSnapshot(prefix, ordersRaw, productsList, by) {
+  const settings = await readJson(prefix, 'datasets/settings');
+  if (!settings || !settings.clientKey) return { client: 'pas de lien client' };
+  const key = settings.clientKey, prev = await readClientSnap(prefix, key);
+  if (!prev || !prev.km) return { client: 'à republier une fois depuis l\'outil (ouvrir l\'outil avec un compte editor suffit)' };
+  const agencies = prev.agencies.map(a => [a[0], a[1]]), byName = new Map(agencies.map((a, i) => [a[0], i])), km = { ...prev.km };
+  const prIdx = new Map(), products = [];
+  const pr = i => { if (!prIdx.has(i)) { prIdx.set(i, products.length); const p = productsList[i] || ['(produit inconnu)', '']; products.push([p[0], p[1] || '']); } return prIdx.get(i); };
+  const r2 = v => Math.round((v || 0) * 100) / 100;
+  const sorted = ordersRaw.filter(o => o[1]).slice().sort((a, b) => a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0);
+  const orders = sorted.map(o => {
+    const k = (o[13] || '') + '|' + o[10] + '|' + o[8];
+    let a = km[k];
+    if (a == null) { a = byName.get(o[10]); if (a == null) { a = agencies.length; agencies.push([o[10], (o[9] || '') + ' (' + o[8] + ')']); byName.set(o[10], a); } km[k] = a; }
+    return [o[1].slice(0, 10), a, r2(o[2]), r2(o[4]), (o[6] || []).map(([p, q, ht]) => [pr(p), q, r2(ht)])];
+  });
+  if (!orders.length) return { client: 'aucune commande' };
+  const today = new Date().toISOString().slice(0, 10), last = orders[orders.length - 1][0], g = (settings.goals || {})[+last.slice(0, 4)];
+  const snap = { client: prev.client, generated: today, first: orders[0][0], last, agencies, products, orders, km, goalCa: g && g.ca ? g.ca : 0 };
+  const json = JSON.stringify(snap), PART = 600000;
+  if (json.length <= PART) await writeJson(prefix, 'client/' + key, snap, by);
+  else { const n = Math.ceil(json.length / PART); for (let k = 0; k < n; k++) await writeJson(prefix, 'client/' + key + '_' + k, { chunk: json.slice(k * PART, (k + 1) * PART) }, by); await writeJson(prefix, 'client/' + key, { parts: n }, by); }
+  await writeJson(prefix, 'datasets/settings', { ...settings, clientPublished: today }, by);
+  return { client: 'publié', clientOrders: orders.length, clientLast: last };
+}
+
 const running = new Set();
 async function syncClient(prefix, by = 'synchronisation automatique', { dryRun = false } = {}) {
   if (!CLIENTS.includes(prefix)) throw new Error(`Réseau inconnu : ${prefix}`);
@@ -267,8 +303,9 @@ async function syncClient(prefix, by = 'synchronisation automatique', { dryRun =
     await backupOrders(prefix, by);
     await saveOrders(prefix, { file: 'WooCommerce (synchronisation du ' + today + ')', date: today, orders: ds.orders, products: ds.products }, by);
     if (shop.catalogue) await writeJson(prefix, 'datasets/catalogue', { file: 'WooCommerce (synchronisation du ' + today + ')', date: today, items: shop.catalogue }, by);
+    let pub; try { pub = await publishClientSnapshot(prefix, ds.orders, ds.products, by); } catch (e) { console.error('client', prefix, e.message); pub = { client: 'échec : ' + e.message }; }
     const last = ds.orders.reduce((m, o) => o[1] > m ? o[1] : m, '');
-    return { ok: true, prefix, count: ds.orders.length, previous: prevCount, delta: ds.orders.length - prevCount, last, unknownProducts: ds.unknown.slice(0, 30), unknownCount: ds.unknown.length, catalogue: shop.catalogue ? { count: shop.catalogue.length, online: shop.catalogue.filter(c => c[3] === 'En ligne').length } : null, seconds: Math.round((Date.now() - t0) / 100) / 10 };
+    return { ...pub, ok: true, prefix, count: ds.orders.length, previous: prevCount, delta: ds.orders.length - prevCount, last, unknownProducts: ds.unknown.slice(0, 30), unknownCount: ds.unknown.length, catalogue: shop.catalogue ? { count: shop.catalogue.length, online: shop.catalogue.filter(c => c[3] === 'En ligne').length } : null, seconds: Math.round((Date.now() - t0) / 100) / 10 };
   } finally { running.delete(prefix); }
 }
 
@@ -386,6 +423,7 @@ async function syncOrigami(by = 'synchronisation automatique', { dryRun = false 
     }
     await backupOrders(prefix, by);
     await saveOrders(prefix, { file: 'Origami (synchronisation du ' + today + ')', date: today, orders: ds.orders, products: ds.products }, by);
+    try { Object.assign(summary, await publishClientSnapshot(prefix, ds.orders, ds.products, by)); } catch (e) { console.error('client', prefix, e.message); summary.client = 'échec : ' + e.message; }
     return summary;
   } finally { running.delete(prefix); }
 }
