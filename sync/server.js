@@ -253,7 +253,7 @@ async function publishClientSnapshot(prefix, ordersRaw, productsList, by) {
   if (!settings || !settings.clientKey) return { client: 'pas de lien client' };
   const key = settings.clientKey, prev = await readClientSnap(prefix, key);
   if (!prev || !prev.km) return { client: 'à republier une fois depuis l\'outil (ouvrir l\'outil avec un compte editor suffit)' };
-  const agencies = prev.agencies.map(a => [a[0], a[1]]), byName = new Map(agencies.map((a, i) => [a[0], i])), km = { ...prev.km };
+  const agencies = prev.agencies.map(a => a.slice()), byName = new Map(agencies.map((a, i) => [a[0], i])), km = { ...prev.km };
   const prIdx = new Map(), products = [];
   const pr = i => { if (!prIdx.has(i)) { prIdx.set(i, products.length); const p = productsList[i] || ['(produit inconnu)', '']; products.push([p[0], p[1] || '']); } return prIdx.get(i); };
   const r2 = v => Math.round((v || 0) * 100) / 100;
@@ -266,7 +266,7 @@ async function publishClientSnapshot(prefix, ordersRaw, productsList, by) {
   });
   if (!orders.length) return { client: 'aucune commande' };
   const today = new Date().toISOString().slice(0, 10), last = orders[orders.length - 1][0], g = (settings.goals || {})[+last.slice(0, 4)];
-  const snap = { client: prev.client, generated: today, first: orders[0][0], last, agencies, products, orders, km, goalCa: g && g.ca ? g.ca : 0 };
+  const snap = { client: prev.client, generated: today, first: orders[0][0], last, agencies, products, orders, km, mem: prev.mem || null, goalCa: g && g.ca ? g.ca : 0 };
   const json = JSON.stringify(snap), PART = 600000;
   if (json.length <= PART) await writeJson(prefix, 'client/' + key, snap, by);
   else { const n = Math.ceil(json.length / PART); for (let k = 0; k < n; k++) await writeJson(prefix, 'client/' + key + '_' + k, { chunk: json.slice(k * PART, (k + 1) * PART) }, by); await writeJson(prefix, 'client/' + key, { parts: n }, by); }
