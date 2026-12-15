@@ -139,6 +139,9 @@ const CSS=`
 .cd .cd-leg li{align-items:start}
 .cd .cd-leg .sw{margin-top:3px}
 .cd .cd-leg .nm{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.3}
+.cd .cd-leg.has-q li{grid-template-columns:12px minmax(0,1fr) auto auto auto}
+.cd .cd-leg .q{font-weight:700;text-align:right;white-space:nowrap;color:var(--cd-ink)}
+.cd .cd-leg li.hd span{font-size:11px;font-weight:800;color:var(--cd-muted);text-transform:uppercase;letter-spacing:.03em}
 
 .cd .cd-gauge{display:grid;place-items:center}
 .cd .cd-gauge svg{width:100%;max-width:300px;height:auto}
@@ -156,15 +159,15 @@ const CSS=`
 .cd-tip[hidden]{display:none}
 `;
 function niceMax(v){if(v<=0)return 1;const p=Math.pow(10,Math.floor(Math.log10(v)));const n=v/p;return (n<=1?1:n<=2?2:n<=2.5?2.5:n<=5?5:10)*p}
-function donut(items,center,sub,fmt){
+function donut(items,center,sub,fmt,qfmt){
   const tot=items.reduce((s,x)=>s+x.v,0)||1,R=100,r=62,cx=110,cy=110;let a0=-Math.PI/2;
   let s=`<svg viewBox="0 0 220 220" role="img" aria-label="${esc(sub)}">`;
   items.forEach((x,k)=>{const frac=x.v/tot;if(frac<=0)return;const col=COL[k%COL.length];
     if(frac>=.9999){s+=`<path fill="${col}" fill-rule="evenodd" d="M${cx} ${cy-R}A${R} ${R} 0 1 1 ${cx-.01} ${cy-R}Z M${cx} ${cy-r}A${r} ${r} 0 1 0 ${cx+.01} ${cy-r}Z"><title>${esc(x.l)} : ${esc(fmt(x.v))}</title></path>`;return}
     const a1=a0+frac*2*Math.PI,lg=frac>.5?1:0,p=(rad,ang)=>[cx+rad*Math.cos(ang),cy+rad*Math.sin(ang)].map(v=>v.toFixed(2)).join(' ');
-    s+=`<path fill="${col}" d="M${p(R,a0)}A${R} ${R} 0 ${lg} 1 ${p(R,a1)}L${p(r,a1)}A${r} ${r} 0 ${lg} 0 ${p(r,a0)}Z"><title>${esc(x.l)} : ${esc(fmt(x.v))} (${pct(frac)})</title></path>`;a0=a1});
+    s+=`<path fill="${col}" d="M${p(R,a0)}A${R} ${R} 0 ${lg} 1 ${p(R,a1)}L${p(r,a1)}A${r} ${r} 0 ${lg} 0 ${p(r,a0)}Z"><title>${esc(x.l)} : ${esc(fmt(x.v))}${qfmt&&x.q!=null?' · '+esc(qfmt(x.q)):''} (${pct(frac)})</title></path>`;a0=a1});
   s+=`<text class="c1" x="${cx}" y="${cy+4}" text-anchor="middle">${esc(center)}</text><text class="c2" x="${cx}" y="${cy+22}" text-anchor="middle">${esc(sub)}</text></svg>`;
-  return `<div class="cd-donut">${s}<ul class="cd-leg">${items.map((x,k)=>`<li><span class="sw" style="background:${COL[k%COL.length]}"></span><span class="nm" title="${esc(x.l)}">${esc(x.l)}</span><span class="v">${esc(fmt(x.v))}</span><span class="p">${pct(x.v/tot)}</span></li>`).join('')}</ul></div>`;
+  return `<div class="cd-donut">${s}<ul class="cd-leg${qfmt?' has-q':''}">${qfmt?'<li class="hd"><span></span><span></span><span class="v">Commandes</span><span class="q">Quantité</span><span class="p">Part</span></li>':''}${items.map((x,k)=>`<li><span class="sw" style="background:${COL[k%COL.length]}"></span><span class="nm" title="${esc(x.l)}">${esc(x.l)}</span><span class="v">${esc(fmt(x.v))}</span>${qfmt?`<span class="q">${x.q!=null?esc(qfmt(x.q)):''}</span>`:''}<span class="p">${pct(x.v/tot)}</span></li>`).join('')}</ul></div>`;
 }
 function gauge(val,max,label){
   const frac=Math.max(0,Math.min(1,max?val/max:0)),cx=150,cy=140,R=110,r=78;
@@ -235,7 +238,7 @@ function render(root,snap,st,opts){
     <div class="cd-box"><h3>Évolution du CA et du nombre de commandes</h3><div id="cdCombo"></div><div class="cd-lgd"><span><i style="background:#1D9DD9"></i>Nombre de commandes (axe gauche)</span><span><i class="ln" style="background:#E50C7E"></i>CA HT (axe droit)</span></div></div>
     <div class="cd-box"><h3>${goal?'CA HT par rapport à l\'objectif annuel '+y0:'CA HT par rapport à l\'année précédente'}</h3><div id="cdG"></div><p class="cd-foot" style="text-align:center">${goal?'Objectif '+esc(eur.format(goal))+' sur l\'année '+y0+' ; CA réalisé sur la période affichée.':cmpOK&&caP?'Référence : CA HT de la même période un an plus tôt ('+esc(prevLabel)+').':'Référence indisponible : choisissez une période d\'un an au plus, ou définissez un objectif annuel.'}</p></div>
     <div class="cd-box"><h3>Top 10 des agences (nombre d'articles)</h3><div id="cdA2"></div></div>
-    <div class="cd-box"><h3>Top 10 des produits (commandes)</h3><div id="cdP"></div></div>
+    <div class="cd-box"><h3>Top 10 des produits (commandes et quantités)</h3><div id="cdP"></div></div>
     <div class="cd-box"><h3>Répartition des ventes par gamme (CA HT)</h3><div id="cdC"></div></div>
   </div>`}
   <p class="cd-foot">Période affichée : ${esc(perLabel)}. Montants HT, produits uniquement, hors frais de livraison, avant remise. Données mises à jour le ${fd(snap.generated)} ; commandes du ${fd(snap.first)} au ${fd(snap.last)}.</p>`;
@@ -243,12 +246,14 @@ function render(root,snap,st,opts){
     const agg=(key,val)=>{const m=new Map();O.forEach(o=>{const k=key(o);if(k==null)return;m.set(k,(m.get(k)||0)+val(o))});return m};
     const top=(m,lbl,n=10)=>{const rows=[...m].sort((a,b)=>b[1]-a[1]);const head=rows.slice(0,n).map(([k,v])=>({l:lbl(k),v}));const rest=rows.slice(n).reduce((s,x)=>s+x[1],0);if(rest>0)head.push({l:'Autres',v:rest});return head};
     const byAgCa=agg(o=>o[1],o=>o[2]),byAgQ=agg(o=>o[1],o=>o[4].reduce((s,i)=>s+i[1],0));
-    const prodM=new Map();O.forEach(o=>{const seen=new Set();o[4].forEach(i=>{if(!seen.has(i[0])){seen.add(i[0]);prodM.set(i[0],(prodM.get(i[0])||0)+1)}})});
+    const prodM=new Map(),prodQ=new Map();O.forEach(o=>{const seen=new Set();o[4].forEach(i=>{prodQ.set(i[0],(prodQ.get(i[0])||0)+i[1]);if(!seen.has(i[0])){seen.add(i[0]);prodM.set(i[0],(prodM.get(i[0])||0)+1)}})});
     const catM=new Map();O.forEach(o=>o[4].forEach(i=>{const c=(snap.products[i[0]]||[])[1]||'Autre';catM.set(c,(catM.get(c)||0)+i[2])}));
     const an=k=>snap.agencies[k][0],pn=k=>snap.products[k][0];
     root.querySelector('#cdA1').innerHTML=donut(top(byAgCa,an),kE(ca),'CA HT',v=>eur.format(v));
     root.querySelector('#cdA2').innerHTML=donut(top(byAgQ,an),nf.format([...byAgQ.values()].reduce((a,b)=>a+b,0)),'articles',v=>nf.format(v));
-    root.querySelector('#cdP').innerHTML=donut(top(prodM,pn),nf.format(O.length),'commandes',v=>nf.format(v)+' cmd');
+    const tp=top(prodM,pn),topK=[...prodM].sort((a,b)=>b[1]-a[1]).map(x=>x[0]),qAll=[...prodQ.values()].reduce((a,b)=>a+b,0);
+    tp.forEach((x,k)=>{x.q=k<10&&k<topK.length&&x.l!=='Autres'?prodQ.get(topK[k]):qAll-topK.slice(0,10).reduce((s,i)=>s+prodQ.get(i),0)});
+    root.querySelector('#cdP').innerHTML=donut(tp,nf.format(O.length),'commandes',v=>nf.format(v)+' cmd',q=>nf.format(q)+' ex.');
     root.querySelector('#cdC').innerHTML=donut(top(catM,k=>k,8),kE(ca),'CA HT',v=>eur.format(v));
     root.querySelector('#cdG').innerHTML=gauge(ca,goal||caP||ca,'CA HT');
     const keys=[];let k=from.slice(0,7);while(k<=to.slice(0,7)){keys.push(k);const y=+k.slice(0,4),m=+k.slice(5,7)+1;k=(m>12?y+1:y)+'-'+String(m>12?1:m).padStart(2,'0')}
