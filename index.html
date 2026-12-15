@@ -801,17 +801,58 @@ const CSS=`
 .cd .cd-foot{font-size:12px;color:var(--cd-muted);margin-top:4px}
 .cd-tip{position:fixed;pointer-events:none;background:var(--cd-ink,#1D1D1B);color:var(--cd-paper,#fff);font-size:13px;font-weight:700;padding:7px 11px;border-radius:10px;white-space:pre-line;z-index:90;box-shadow:0 6px 18px rgba(0,0,0,.25);max-width:320px;transform:translate(-50%,calc(-100% - 12px))}
 .cd-tip[hidden]{display:none}
+.cd .cd-boxhead{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.cd .cd-boxhead h3{margin-bottom:0}
+.cd .cd-allbtn{border:0;background:var(--cd-paper);color:var(--cd-ink);font:inherit;font-size:12.5px;font-weight:800;padding:7px 12px;border-radius:999px;cursor:pointer;box-shadow:var(--raise-sm,3px 3px 7px rgba(120,160,195,.3),-3px -3px 7px #fff)}
+.cd .cd-allbtn:hover{color:#0E6FB5}
+.cd .cd-allbtn:focus-visible,.cd .cd-leg li[data-more]:focus-visible{outline:3px solid #1D9DD9;outline-offset:2px}
+.cd .cd-boxhead+div{margin-top:16px}
+.cd .cd-leg li[data-more]{cursor:pointer;border-radius:6px}
+.cd .cd-leg li[data-more]:hover .nm{color:#0E6FB5;text-decoration:underline}
+.cd .cd-leg li[data-more] .nm::after{content:' — voir la liste →';font-size:12px;font-weight:800;color:#0E6FB5}
+.cd svg path[data-more]{cursor:pointer}
+.cd-dw-bg{position:fixed;inset:0;background:rgba(20,30,40,.35);z-index:80;animation:cdfade .15s ease}
+.cd-dw{position:fixed;top:0;right:0;bottom:0;width:min(920px,100vw);background:var(--cd-surface);color:var(--cd-ink);z-index:81;display:flex;flex-direction:column;box-shadow:-18px 0 40px rgba(20,40,60,.25);animation:cdslide .2s ease}
+@keyframes cdslide{from{transform:translateX(40px);opacity:.4}to{transform:none;opacity:1}}
+@keyframes cdfade{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.cd-dw,.cd-dw-bg{animation:none}}
+.cd-dw-head{padding:20px 24px 12px;display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+.cd-dw-head h2{margin:0;font-size:19px}
+.cd-dw-head p{margin:4px 0 0;font-size:13px;color:var(--cd-muted)}
+.cd-dw-close{border:0;background:var(--cd-paper);width:38px;height:38px;border-radius:12px;font-size:22px;line-height:1;cursor:pointer;color:var(--cd-ink);flex:none}
+.cd-dw-tools{padding:0 24px 12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.cd-dw-tools input{flex:1 1 240px;min-width:0;border:0;background:var(--cd-paper);border-radius:12px;padding:10px 14px;font:inherit;font-size:14px;color:var(--cd-ink)}
+.cd-dw-tools button{border:0;font:inherit;font-size:13px;font-weight:800;padding:10px 14px;border-radius:12px;cursor:pointer;background:var(--cd-paper);color:var(--cd-ink)}
+.cd-dw-tools button.pri{background:linear-gradient(135deg,#34B3E8,#0E6FB5);color:#fff}
+.cd-dw-tools .n{font-size:12.5px;color:var(--cd-muted);font-weight:700}
+.cd-dw-sum{padding:0 24px 12px;display:flex;flex-wrap:wrap;gap:8px 22px;font-size:13px;color:var(--cd-muted)}
+.cd-dw-sum b{color:var(--cd-ink);font-size:15px}
+.cd-dw-body{flex:1;overflow:auto;padding:0 24px 24px}
+.cd-dw table{width:100%;border-collapse:collapse;font-size:13.5px}
+.cd-dw th{position:sticky;top:0;background:var(--cd-surface);text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.03em;color:var(--cd-muted);padding:10px 8px;border-bottom:2px solid var(--cd-line);white-space:nowrap;z-index:1}
+.cd-dw th button{all:unset;cursor:pointer}
+.cd-dw th button:focus-visible{outline:2px solid #1D9DD9;outline-offset:2px}
+.cd-dw th.on{color:#0E6FB5}
+.cd-dw td{padding:9px 8px;border-bottom:1px solid var(--cd-line);vertical-align:top}
+.cd-dw td.num,.cd-dw th.num{text-align:right;white-space:nowrap}
+.cd-dw td.num b{font-weight:800}
+.cd-dw td .g{display:block;font-size:12px;color:var(--cd-muted);margin-top:2px}
+.cd-dw tbody tr:hover td{background:var(--cd-paper)}
+.cd-dw .rk{color:var(--cd-muted);font-weight:700;width:28px}
+.cd-dw .empty{padding:30px 0;text-align:center;color:var(--cd-muted)}
+@media (max-width:640px){.cd-dw-head,.cd-dw-tools,.cd-dw-sum{padding-left:16px;padding-right:16px}.cd-dw-body{padding:0 10px 20px}.cd-dw .hide-m{display:none}.cd-dw table{font-size:12.5px}.cd-dw th,.cd-dw td{padding:8px 5px}.cd-dw th{font-size:10.5px;letter-spacing:0}}
+
 `;
 function niceMax(v){if(v<=0)return 1;const p=Math.pow(10,Math.floor(Math.log10(v)));const n=v/p;return (n<=1?1:n<=2?2:n<=2.5?2.5:n<=5?5:10)*p}
 function donut(items,center,sub,fmt,qfmt){
   const tot=items.reduce((s,x)=>s+x.v,0)||1,R=100,r=62,cx=110,cy=110;let a0=-Math.PI/2;
   let s=`<svg viewBox="0 0 220 220" role="img" aria-label="${esc(sub)}">`;
-  items.forEach((x,k)=>{const frac=x.v/tot;if(frac<=0)return;const col=COL[k%COL.length];
-    if(frac>=.9999){s+=`<path fill="${col}" fill-rule="evenodd" d="M${cx} ${cy-R}A${R} ${R} 0 1 1 ${cx-.01} ${cy-R}Z M${cx} ${cy-r}A${r} ${r} 0 1 0 ${cx+.01} ${cy-r}Z"><title>${esc(x.l)} : ${esc(fmt(x.v))}</title></path>`;return}
+  items.forEach((x,k)=>{const frac=x.v/tot;if(frac<=0)return;const col=COL[k%COL.length],dm=x.more?' data-more="1"':'';
+    if(frac>=.9999){s+=`<path${dm} fill="${col}" fill-rule="evenodd" d="M${cx} ${cy-R}A${R} ${R} 0 1 1 ${cx-.01} ${cy-R}Z M${cx} ${cy-r}A${r} ${r} 0 1 0 ${cx+.01} ${cy-r}Z"><title>${esc(x.l)} : ${esc(fmt(x.v))}</title></path>`;return}
     const a1=a0+frac*2*Math.PI,lg=frac>.5?1:0,p=(rad,ang)=>[cx+rad*Math.cos(ang),cy+rad*Math.sin(ang)].map(v=>v.toFixed(2)).join(' ');
-    s+=`<path fill="${col}" d="M${p(R,a0)}A${R} ${R} 0 ${lg} 1 ${p(R,a1)}L${p(r,a1)}A${r} ${r} 0 ${lg} 0 ${p(r,a0)}Z"><title>${esc(x.l)} : ${esc(fmt(x.v))}${qfmt&&x.q!=null?' · '+esc(qfmt(x.q)):''} (${pct(frac)})</title></path>`;a0=a1});
+    s+=`<path${dm} fill="${col}" d="M${p(R,a0)}A${R} ${R} 0 ${lg} 1 ${p(R,a1)}L${p(r,a1)}A${r} ${r} 0 ${lg} 0 ${p(r,a0)}Z"><title>${esc(x.l)} : ${esc(fmt(x.v))}${qfmt&&x.q!=null?' · '+esc(qfmt(x.q)):''} (${pct(frac)})</title></path>`;a0=a1});
   s+=`<text class="c1" x="${cx}" y="${cy+4}" text-anchor="middle">${esc(center)}</text><text class="c2" x="${cx}" y="${cy+22}" text-anchor="middle">${esc(sub)}</text></svg>`;
-  return `<div class="cd-donut">${s}<ul class="cd-leg${qfmt?' has-q':''}">${qfmt?'<li class="hd"><span></span><span></span><span class="v">Commandes</span><span class="q">Quantité</span><span class="p">Part</span></li>':''}${items.map((x,k)=>`<li><span class="sw" style="background:${COL[k%COL.length]}"></span><span class="nm" title="${esc(x.l)}">${esc(x.l)}</span><span class="v">${esc(fmt(x.v))}</span>${qfmt?`<span class="q">${x.q!=null?esc(qfmt(x.q)):''}</span>`:''}<span class="p">${pct(x.v/tot)}</span></li>`).join('')}</ul></div>`;
+  return `<div class="cd-donut">${s}<ul class="cd-leg${qfmt?' has-q':''}">${qfmt?'<li class="hd"><span></span><span></span><span class="v">Commandes</span><span class="q">Quantité</span><span class="p">Part</span></li>':''}${items.map((x,k)=>`<li${x.more?' data-more="1" role="button" tabindex="0" title="Voir tous les produits"':''}><span class="sw" style="background:${COL[k%COL.length]}"></span><span class="nm" title="${esc(x.l)}">${esc(x.l)}</span><span class="v">${esc(fmt(x.v))}</span>${qfmt?`<span class="q">${x.q!=null?esc(qfmt(x.q)):''}</span>`:''}<span class="p">${pct(x.v/tot)}</span></li>`).join('')}</ul></div>`;
 }
 function gauge(val,max,label){
   const frac=Math.max(0,Math.min(1,max?val/max:0)),cx=150,cy=140,R=110,r=78;
@@ -882,7 +923,7 @@ function render(root,snap,st,opts){
     <div class="cd-box"><h3>Évolution du CA et du nombre de commandes</h3><div id="cdCombo"></div><div class="cd-lgd"><span><i style="background:#1D9DD9"></i>Nombre de commandes (axe gauche)</span><span><i class="ln" style="background:#E50C7E"></i>CA HT (axe droit)</span></div></div>
     <div class="cd-box"><h3>${goal?'CA HT par rapport à l\'objectif annuel '+y0:'CA HT par rapport à l\'année précédente'}</h3><div id="cdG"></div><p class="cd-foot" style="text-align:center">${goal?'Objectif '+esc(eur.format(goal))+' sur l\'année '+y0+' ; CA réalisé sur la période affichée.':cmpOK&&caP?'Référence : CA HT de la même période un an plus tôt ('+esc(prevLabel)+').':'Référence indisponible : choisissez une période d\'un an au plus, ou définissez un objectif annuel.'}</p></div>
     <div class="cd-box"><h3>Top 10 des agences (nombre d'articles)</h3><div id="cdA2"></div></div>
-    <div class="cd-box"><h3>Top 10 des produits (commandes et quantités)</h3><div id="cdP"></div></div>
+    <div class="cd-box"><div class="cd-boxhead"><h3>Top 10 des produits (commandes et quantités)</h3><button class="cd-allbtn" data-act="allprod">Voir tous les produits →</button></div><div id="cdP"></div></div>
     <div class="cd-box"><h3>Répartition des ventes par gamme (CA HT)</h3><div id="cdC"></div></div>
   </div>`}
   <p class="cd-foot">Période affichée : ${esc(perLabel)}. Montants HT, produits uniquement, hors frais de livraison, avant remise. Données mises à jour le ${fd(snap.generated)} ; commandes du ${fd(snap.first)} au ${fd(snap.last)}.</p>`;
@@ -896,7 +937,7 @@ function render(root,snap,st,opts){
     root.querySelector('#cdA1').innerHTML=donut(top(byAgCa,an),kE(ca),'CA HT',v=>eur.format(v));
     root.querySelector('#cdA2').innerHTML=donut(top(byAgQ,an),nf.format([...byAgQ.values()].reduce((a,b)=>a+b,0)),'articles',v=>nf.format(v));
     const tp=top(prodM,pn),topK=[...prodM].sort((a,b)=>b[1]-a[1]).map(x=>x[0]),qAll=[...prodQ.values()].reduce((a,b)=>a+b,0);
-    tp.forEach((x,k)=>{x.q=k<10&&k<topK.length&&x.l!=='Autres'?prodQ.get(topK[k]):qAll-topK.slice(0,10).reduce((s,i)=>s+prodQ.get(i),0)});
+    tp.forEach((x,k)=>{x.q=k<10&&k<topK.length&&x.l!=='Autres'?prodQ.get(topK[k]):qAll-topK.slice(0,10).reduce((s,i)=>s+prodQ.get(i),0);if(k>=10)x.more=1});
     root.querySelector('#cdP').innerHTML=donut(tp,nf.format(O.length),'commandes',v=>nf.format(v)+' cmd',q=>nf.format(q)+' ex.');
     root.querySelector('#cdC').innerHTML=donut(top(catM,k=>k,8),kE(ca),'CA HT',v=>eur.format(v));
     root.querySelector('#cdG').innerHTML=gauge(ca,goal||caP||ca,'CA HT');
@@ -906,10 +947,66 @@ function render(root,snap,st,opts){
     combo(root.querySelector('#cdCombo'),keys.map(k=>keys.length>12?MOIS[+k.slice(5,7)-1]+' '+k.slice(2,4):MOISL[+k.slice(5,7)-1].toLowerCase()+(keys.some(x=>x.slice(0,4)!==k.slice(0,4))?' '+k.slice(2,4):'')),bars,line);
   };
   draw();
+  const agN=st.agency!=null&&st.agency!==''&&snap.agencies[+st.agency]?snap.agencies[+st.agency][0]:'';
+  const openAll=()=>productDrawer(snap,O,{from,to,agency:agN,label:'Période : '+perLabel+(agN?' · agence '+agN:' · toutes les agences')});
+  root.querySelectorAll('[data-act="allprod"]').forEach(b=>b.onclick=openAll);
+  const cp=root.querySelector('#cdP');if(cp){cp.onclick=e=>{if(e.target.closest('[data-more]'))openAll()};cp.onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest('li[data-more]')){e.preventDefault();openAll()}}}
   root.querySelectorAll('[data-f]').forEach(el=>{const f=el.dataset.f;
     if(f==='reset'){el.onclick=()=>{opts.onChange&&opts.onChange({from:'',to:'',agency:''})};return}
     el.onchange=()=>{const next=Object.assign({},st);next[f]=el.value;if(next.from&&next.to&&next.from>next.to){if(f==='from')next.to=next.from;else next.from=next.to}opts.onChange&&opts.onChange(next)}});
   return draw;
+}
+
+/* ---------- volet « tous les produits commandés » ---------- */
+let XLSXP=null;
+function loadXLSX(){if(window.XLSX)return Promise.resolve(window.XLSX);if(XLSXP)return XLSXP;
+  XLSXP=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=()=>window.XLSX?ok(window.XLSX):ko(new Error('xlsx'));s.onerror=()=>{XLSXP=null;ko(new Error('xlsx'))};document.head.appendChild(s)});return XLSXP}
+function saveTable(name,head,rows){
+  const aoa=[head,...rows];
+  return loadXLSX().then(X=>{const ws=X.utils.aoa_to_sheet(aoa);ws['!cols']=head.map((_,c)=>({wch:Math.min(60,Math.max(...aoa.slice(0,800).map(r=>String(r[c]??'').length))+2)}));
+    const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'Données');X.writeFile(wb,name+'.xlsx')})
+  .catch(()=>{const csv='﻿'+aoa.map(r=>r.map(v=>{const s=String(v??'');return /[";\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}).join(';')).join('\r\n');
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=name+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800)});
+}
+function productDrawer(snap,O,ctx){
+  const old=document.getElementById('cd-dw');if(old)old.remove();const oldBg=document.getElementById('cd-dw-bg');if(oldBg)oldBg.remove();
+  const M=new Map();
+  O.forEach(o=>{const seen=new Set();o[4].forEach(([p,q,ht])=>{let r=M.get(p);if(!r){r={p,cmd:0,q:0,ca:0,ag:new Set(),last:''};M.set(p,r)}
+    r.q+=q;r.ca+=ht;r.ag.add(o[1]);if(o[0]>r.last)r.last=o[0];if(!seen.has(p)){seen.add(p);r.cmd++}})});
+  const caAll=[...M.values()].reduce((s,r)=>s+r.ca,0)||1,qAll=[...M.values()].reduce((s,r)=>s+r.q,0);
+  const rows=[...M.values()].map(r=>({name:(snap.products[r.p]||['(produit inconnu)'])[0],fam:(snap.products[r.p]||[])[1]||'',cmd:r.cmd,q:r.q,ca:r.ca,part:r.ca/caAll,ag:r.ag.size,last:r.last}));
+  rows.sort((a,b)=>b.cmd-a.cmd||b.q-a.q).forEach((r,k)=>r.rank=k+1);
+  const S={q:'',key:'cmd',dir:-1};
+  const cols=[['rank','#',1,'hide-m'],['name','Produit',0,''],['cmd','Commandes',1,''],['q','Quantité',1,''],['ca','CA HT',1,''],['part','Part du CA',1,'hide-m'],['ag','Agences',1,'hide-m'],['last','Dernière commande',1,'hide-m']];
+  const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+  const bg=document.createElement('div');bg.id='cd-dw-bg';bg.className='cd-dw-bg';
+  const dw=document.createElement('aside');dw.id='cd-dw';dw.className='cd-dw cd';dw.setAttribute('role','dialog');dw.setAttribute('aria-modal','true');dw.setAttribute('aria-labelledby','cd-dw-t');
+  const focusBack=document.activeElement;
+  const close=()=>{dw.remove();bg.remove();document.removeEventListener('keydown',onKey);document.body.style.overflow='';if(focusBack&&document.body.contains(focusBack))focusBack.focus()};
+  const onKey=e=>{if(e.key==='Escape')close()};
+  const list=()=>{const q=norm(S.q.trim());let r=q?rows.filter(x=>norm(x.name+' '+x.fam).includes(q)):rows.slice();
+    r.sort((a,b)=>{const va=a[S.key],vb=b[S.key];return (typeof va==='string'?va.localeCompare(vb,'fr'):va-vb)*S.dir||a.rank-b.rank});return r};
+  const fileBase=()=>('produits '+snap.client+' '+ctx.from+' '+ctx.to+(ctx.agency?' '+ctx.agency:'')).replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'').toLowerCase().slice(0,90);
+  const drawBody=()=>{const r=list();
+    dw.querySelector('.n').textContent=r.length===rows.length?'':nf.format(r.length)+' résultat'+(r.length>1?'s':'');
+    dw.querySelector('.cd-dw-body').innerHTML=r.length?`<table><thead><tr>${cols.map(([k,l,num,cls])=>`<th class="${num?'num ':''}${cls} ${S.key===k?'on':''}" aria-sort="${S.key===k?(S.dir>0?'ascending':'descending'):'none'}"><button data-k="${k}">${l}${S.key===k?(S.dir>0?' ▲':' ▼'):''}</button></th>`).join('')}</tr></thead><tbody>
+      ${r.map(x=>`<tr><td class="num rk hide-m">${x.rank}</td><td>${esc(x.name)}${x.fam?`<span class="g">${esc(x.fam)}</span>`:''}</td><td class="num"><b>${nf.format(x.cmd)}</b></td><td class="num"><b>${nf.format(x.q)}</b></td><td class="num">${eur2.format(x.ca)}</td><td class="num hide-m">${pct(x.part)}</td><td class="num hide-m">${nf.format(x.ag)}</td><td class="num hide-m">${fd(x.last)}</td></tr>`).join('')}
+      </tbody></table>`:'<div class="empty">Aucun produit ne correspond à la recherche.</div>';
+    dw.querySelectorAll('th button').forEach(b=>b.onclick=()=>{const k=b.dataset.k;if(S.key===k)S.dir=-S.dir;else{S.key=k;S.dir=(k==='name'||k==='rank')?1:-1}drawBody();dw.querySelector(`th button[data-k="${k}"]`).focus()})};
+  dw.innerHTML=`<div class="cd-dw-head"><div><h2 id="cd-dw-t">Tous les produits commandés</h2><p>${esc(ctx.label)}</p></div><button class="cd-dw-close" aria-label="Fermer">×</button></div>
+    <div class="cd-dw-sum"><span><b>${nf.format(rows.length)}</b> produits différents</span><span><b>${nf.format(O.length)}</b> commandes</span><span><b>${nf.format(qAll)}</b> exemplaires</span><span><b>${eur.format(caAll===1&&!rows.length?0:caAll)}</b> HT</span></div>
+    <div class="cd-dw-tools"><input type="search" placeholder="Rechercher un produit ou une gamme" aria-label="Rechercher un produit"><span class="n"></span>
+      <button class="pri" data-x="p" title="Télécharger cette liste (Excel)">Exporter la liste</button>
+      <button data-x="l" title="Une ligne par produit commandé, avec la date et l'agence (Excel)">Exporter le détail des commandes</button></div>
+    <div class="cd-dw-body"></div>`;
+  document.body.append(bg,dw);document.body.style.overflow='hidden';
+  bg.onclick=close;dw.querySelector('.cd-dw-close').onclick=close;document.addEventListener('keydown',onKey);
+  const inp=dw.querySelector('input');inp.oninput=()=>{S.q=inp.value;drawBody()};
+  dw.querySelector('[data-x="p"]').onclick=()=>saveTable(fileBase(),['Rang','Produit','Gamme','Commandes','Quantité','CA HT (€)','Part du CA (%)','Agences','Dernière commande'],
+    list().map(x=>[x.rank,x.name,x.fam,x.cmd,x.q,Math.round(x.ca*100)/100,Math.round(x.part*10000)/100,x.ag,fd(x.last)]));
+  dw.querySelector('[data-x="l"]').onclick=()=>{const L=[];O.slice().sort((a,b)=>a[0]<b[0]?1:-1).forEach(o=>o[4].forEach(([p,q,ht])=>{const pr=snap.products[p]||['(produit inconnu)',''];L.push([fd(o[0]),(snap.agencies[o[1]]||[''])[0],(snap.agencies[o[1]]||['',''])[1],pr[0],pr[1]||'',q,Math.round(ht*100)/100])}));
+    saveTable(fileBase().replace(/^produits/,'detail-commandes'),['Date','Agence','Ville','Produit','Gamme','Quantité','Montant HT (€)'],L)};
+  drawBody();inp.focus();
 }
 return {render,filtered};
 })();
